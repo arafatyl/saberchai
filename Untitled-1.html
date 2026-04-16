@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ANFAN PLAYLIST • Top 100 Songs</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.youtube.com/iframe_api"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #0B2A6F 0%, #1E6BFF 50%, #070A0F 100%);
+      background-size: 400% 400%;
+      animation: gradient 15s ease infinite;
+    }
+    @keyframes gradient {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+    .glass {
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(16px);
+    }
+    .neon-blue {
+      box-shadow: 0 0 20px rgba(30, 107, 255, 0.6);
+    }
+    .song-card {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .song-card:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 25px 50px -12px rgb(30 107 255 / 0.4);
+    }
+    #player-container {
+      transition: all 0.4s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-white pb-24">
+  <!-- Navbar -->
+  <nav class="glass border-b border-blue-500/30 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 bg-blue-500 rounded-2xl flex items-center justify-center text-2xl font-bold">🎵</div>
+        <h1 class="text-3xl font-bold tracking-tight">ANFAN <span class="text-blue-400">PLAYLIST</span></h1>
+      </div>
+      <div class="flex items-center gap-6">
+        <input id="searchInput" type="text" placeholder="Search songs or artists..." 
+               class="bg-slate-900 border border-blue-500/30 rounded-full px-5 py-3 w-96 focus:outline-none focus:border-blue-400">
+        <button onclick="toggleTheme()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700">🌙</button>
+      </div>
+    </div>
+  </nav>
+
+  <div class="max-w-7xl mx-auto px-6 py-8">
+    <!-- Hero -->
+    <div class="text-center mb-12">
+      <h2 class="text-6xl font-bold mb-4">Top 100 Songs — Listen Instantly</h2>
+      <p class="text-xl text-blue-200">All tracks stream from YouTube right inside ANFAN PLAYLIST</p>
+      <div class="flex justify-center gap-4 mt-8">
+        <button onclick="playTopHits()" class="px-10 py-4 bg-blue-500 hover:bg-blue-600 rounded-2xl font-semibold text-lg neon-blue">▶️ Play Top Hits</button>
+        <button onclick="showTab(1)" class="px-10 py-4 bg-slate-800 hover:bg-slate-700 rounded-2xl font-semibold text-lg">Browse All</button>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="flex gap-8 border-b border-blue-500/20 mb-8">
+      <button onclick="showTab(0)" id="tab0" class="tab-btn active pb-4 text-lg font-medium">Home</button>
+      <button onclick="showTab(1)" id="tab1" class="tab-btn pb-4 text-lg font-medium">Top 100</button>
+      <button onclick="showTab(2)" id="tab2" class="tab-btn pb-4 text-lg font-medium">Favorites ❤️</button>
+    </div>
+
+    <!-- Home Tab -->
+    <div id="content0" class="tab-content">
+      <h3 class="text-3xl font-bold mb-6">Top 10 Trending</h3>
+      <div id="top10" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6"></div>
+    </div>
+
+    <!-- Top 100 Tab -->
+    <div id="content1" class="tab-content hidden">
+      <div class="flex justify-between items-center mb-6">
+        <h3 class="text-3xl font-bold">Top 100 Songs</h3>
+        <select id="sortSelect" onchange="renderSongs()" class="bg-slate-900 border border-blue-500/30 rounded-xl px-4 py-2">
+          <option value="rank">Rank</option>
+          <option value="title">Title A-Z</option>
+        </select>
+      </div>
+      <div id="songGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+    </div>
+
+    <!-- Favorites Tab -->
+    <div id="content2" class="tab-content hidden">
+      <h3 class="text-3xl font-bold mb-6">My Favorites ❤️</h3>
+      <div id="favoritesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+    </div>
+  </div>
+
+  <!-- Sticky Player -->
+  <div id="playerBar" class="fixed bottom-0 left-0 right-0 glass border-t border-blue-500/30 hidden">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex items-center gap-6">
+      <div id="nowPlayingThumb" class="w-14 h-14 bg-cover rounded-xl"></div>
+      <div class="flex-1 min-w-0">
+        <div id="nowPlayingTitle" class="font-medium truncate">Select a song</div>
+        <div id="nowPlayingArtist" class="text-blue-300 text-sm truncate"></div>
+      </div>
+      <div class="flex-1 max-w-md">
+        <div id="player-container" class="w-full"></div>
+      </div>
+      <div class="flex items-center gap-4">
+        <button onclick="prevSong()" class="text-3xl hover:text-blue-400">⏮️</button>
+        <button id="playPauseBtn" onclick="togglePlay()" class="text-4xl hover:text-blue-400">▶️</button>
+        <button onclick="nextSong()" class="text-3xl hover:text-blue-400">⏭️</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="text-center py-8 text-xs text-blue-200/70">
+    Music is streamed via YouTube embeds. Content belongs to respective owners.<br>
+    ANFAN PLAYLIST does not own or host any songs.
+  </footer>
+
+  <script>
+    // ===== DATA =====
+    let songs = [
+      {id:1, rank:1, title:"7 Years", artist:"Lukas Graham", youtubeVideoId:"LHCob76kigA", genre:"Pop", mood:"Chill", year:2015},
+      {id:2, rank:2, title:"I Wanna Be Yours", artist:"Arctic Monkeys", youtubeVideoId:"nyuo9-OjNNg", genre:"Indie", mood:"Romantic", year:2013},
+      {id:3, rank:3, title:"Summertime", artist:"DJ Jazzy Jeff & The Fresh Prince", youtubeVideoId:"Kr0tTbTbmVA", genre:"Hip-Hop", mood:"Happy", year:1990},
+      {id:4, rank:4, title:"Blinding Lights", artist:"The Weeknd", youtubeVideoId:"4NRXx6U8ABQ", genre:"Pop", mood:"Party", year:2020},
+      {id:5, rank:5, title:"Shape of You", artist:"Ed Sheeran", youtubeVideoId:"JGwWNGJdvx8", genre:"Pop", mood:"Happy", year:2017},
+      {id:6, rank:6, title:"Someone You Loved", artist:"Lewis Capaldi", youtubeVideoId:"zABLecsR5UE", genre:"Pop", mood:"Sad", year:2019},
+      // Add more real or placeholder songs here (up to 100)
+      ...Array.from({length: 94}, (_, i) => ({
+        id: i+7,
+        rank: i+7,
+        title: `Song Title ${i+7}`,
+        artist: `Artist ${i+7}`,
+        youtubeVideoId: "dQw4w9wgxcq", // placeholder - replace with real IDs later
+        genre: ["Pop","Hip-Hop","Electronic","Rock"][i%4],
+        mood: ["Chill","Happy","Party","Sad"][i%4],
+        year: 2015 + (i%10)
+      }))
+    ];
+
+    let currentQueue = [...songs];
+    let currentIndex = 0;
+    let player;
+    let isPlaying = false;
+    let favorites = JSON.parse(localStorage.getItem('anfanFavorites')) || [];
+
+    // Initialize YouTube Player
+    function onYouTubeIframeAPIReady() {
+      player = new YT.Player('player-container', {
+        height: '80',
+        width: '100%',
+        videoId: '',
+        playerVars: { 'autoplay': 1, 'controls': 1, 'rel': 0 },
+        events: {
+          'onReady': onPlayerReady,
+          'onStateChange': onPlayerStateChange
+        }
+      });
+    }
+
+    function onPlayerReady(event) {
+      console.log("YouTube Player Ready");
+    }
+
+    function onPlayerStateChange(event) {
+      isPlaying = event.data === YT.PlayerState.PLAYING;
+      document.getElementById('playPauseBtn').textContent = isPlaying ? '⏸️' : '▶️';
+    }
+
+    // Render functions
+    function renderSongs(filteredSongs = songs) {
+      const grid = document.getElementById('songGrid');
+      grid.innerHTML = '';
+      filteredSongs.forEach(song => {
+        const isFav = favorites.some(f => f.id === song.id);
+        const card = document.createElement('div');
+        card.className = `song-card glass rounded-3xl overflow-hidden cursor-pointer`;
+        card.innerHTML = `
+          <div class="relative">
+            <img src="https://img.youtube.com/vi/${song.youtubeVideoId}/hqdefault.jpg" class="w-full h-48 object-cover">
+            <div class="absolute top-3 left-3 bg-black/70 text-xs px-3 py-1 rounded-full">${song.rank}</div>
+          </div>
+          <div class="p-5">
+            <h4 class="font-semibold text-lg leading-tight">${song.title}</h4>
+            <p class="text-blue-200 text-sm">${song.artist}</p>
+            <div class="flex gap-2 mt-4">
+              <button onclick="playSong(${song.id}); event.stopImmediatePropagation()" class="flex-1 bg-blue-600 hover:bg-blue-500 py-3 rounded-2xl text-sm font-medium">▶️ Play</button>
+              <button onclick="toggleFavorite(${song.id}); event.stopImmediatePropagation()" class="px-6 ${isFav ? 'text-red-500' : 'text-white'} hover:scale-110">❤️</button>
+            </div>
+          </div>
+        `;
+        card.onclick = () => showSongDetail(song);
+        grid.appendChild(card);
+      });
+    }
+
+    function renderTop10() {
+      const container = document.getElementById('top10');
+      container.innerHTML = '';
+      songs.slice(0,10).forEach(song => {
+        const div = document.createElement('div');
+        div.className = "glass rounded-3xl overflow-hidden cursor-pointer song-card";
+        div.innerHTML = `
+          <img src="https://img.youtube.com/vi/${song.youtubeVideoId}/hqdefault.jpg" class="w-full h-52 object-cover">
+          <div class="p-4">
+            <div class="text-2xl font-bold text-blue-400">#${song.rank}</div>
+            <div class="font-medium">${song.title}</div>
+            <div class="text-sm text-blue-200">${song.artist}</div>
+          </div>
+        `;
+        div.onclick = () => playSong(song.id);
+        container.appendChild(div);
+      });
+    }
+
+    function renderFavorites() {
+      const container = document.getElementById('favoritesGrid');
+      container.innerHTML = '';
+      if (favorites.length === 0) {
+        container.innerHTML = `<p class="text-center text-blue-200 py-12">No favorites yet. ❤️ Add some songs!</p>`;
+        return;
+      }
+      favorites.forEach(song => {
+        // same card code as above...
+        const card = document.createElement('div');
+        card.className = `song-card glass rounded-3xl overflow-hidden cursor-pointer`;
+        card.innerHTML = `...` // (reuse similar HTML)
+        card.onclick = () => playSong(song.id);
+        container.appendChild(card);
+      });
+    }
+
+    // Playback
+    function playSong(id) {
+      const song = songs.find(s => s.id === id);
+      if (!song) return;
+      currentIndex = currentQueue.findIndex(s => s.id === id);
+      document.getElementById('playerBar').classList.remove('hidden');
+      document.getElementById('nowPlayingThumb').style.backgroundImage = `url(https://img.youtube.com/vi/${song.youtubeVideoId}/hqdefault.jpg)`;
+      document.getElementById('nowPlayingTitle').textContent = song.title;
+      document.getElementById('nowPlayingArtist').textContent = song.artist;
+      
+      if (player) {
+        player.loadVideoById(song.youtubeVideoId);
+      }
+    }
+
+    function togglePlay() {
+      if (player) player.getPlayerState() === 1 ? player.pauseVideo() : player.playVideo();
+    }
+
+    function nextSong() {
+      currentIndex = (currentIndex + 1) % currentQueue.length;
+      playSong(currentQueue[currentIndex].id);
+    }
+
+    function prevSong() {
+      currentIndex = (currentIndex - 1 + currentQueue.length) % currentQueue.length;
+      playSong(currentQueue[currentIndex].id);
+    }
+
+    function playTopHits() {
+      currentQueue = [...songs];
+      playSong(songs[0].id);
+    }
+
+    function toggleFavorite(id) {
+      const song = songs.find(s => s.id === id);
+      const index = favorites.findIndex(f => f.id === id);
+      if (index > -1) favorites.splice(index, 1);
+      else favorites.push(song);
+      localStorage.setItem('anfanFavorites', JSON.stringify(favorites));
+      renderSongs();
+      renderFavorites();
+    }
+
+    // Tab system
+    function showTab(n) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`content${n}`).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active', 'text-blue-400'));
+      document.getElementById(`tab${n}`).classList.add('active', 'text-blue-400');
+      if (n === 2) renderFavorites();
+    }
+
+    function toggleTheme() {
+      document.documentElement.classList.toggle('dark');
+    }
+
+    // Search
+    document.getElementById('searchInput').addEventListener('input', (e) => {
+      const term = e.target.value.toLowerCase();
+      const filtered = songs.filter(s => 
+        s.title.toLowerCase().includes(term) || 
+        s.artist.toLowerCase().includes(term)
+      );
+      renderSongs(filtered);
+    });
+
+    // Init
+    window.onload = () => {
+      renderTop10();
+      renderSongs();
+      showTab(0);
+      // YouTube API will call onYouTubeIframeAPIReady automatically
+    };
+  </script>
+</body>
+</html>
